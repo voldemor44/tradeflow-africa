@@ -10,7 +10,7 @@ import TravelAgencyDash from "./views/TravelAgencyDash";
 import TrackingMapPage from "./views/TrackingMapPage";
 import DocumentsPage from "./views/DocumentsPage";
 import NotFoundPage from "./views/NotFoundPage";
-import ShipmentDetailPage from "./views/ShipmentDetailPage ";
+import ShipmentDetailPage from "./views/ShipmentDetailPage";
 import ShipmentDocumentsPage from "./views/ShipmentDocumentsPage";
 
 const router = createBrowserRouter([

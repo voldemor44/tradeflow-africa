@@ -688,12 +688,12 @@ export default function TrackingMapPage() {
                   </div>
                 ) : error ? (
                   <div className="text-center py-6 text-body-tertiary">
-                    <span className="fas fa-triangle-exclamation fs-3 d-block mb-2 opacity-50" />
+                    <span className="fas fa-triangle-exclamation fs-5 mb-2 opacity-50" />
                     <p className="mb-0 fs-9">{t("trackingMap.loadError")}</p>
                   </div>
                 ) : filtered.length === 0 ? (
                   <div className="text-center py-6 text-body-tertiary">
-                    <span className="fas fa-map-marker-alt fs-3 d-block mb-2 opacity-50" />
+                    <span className="fas fa-map-marker-alt fs-5 mb-2 opacity-50" />
                     <p className="mb-0 fs-9">{t("trackingMap.noActiveShipments")}</p>
                   </div>
                 ) : (

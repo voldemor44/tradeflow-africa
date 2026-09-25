@@ -74,6 +74,10 @@ const routesData = [
   },
 ];
 
+// Les drapeaux sont servis depuis /public : on garantit une URL absolue
+// (une URL relative serait résolue depuis la route courante, ex. /expeditions/assets/...).
+const flagUrl = (path) => (path?.startsWith("/") ? path : `/${path}`);
+
 const TopRoutesTable = () => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -159,10 +163,24 @@ const TopRoutesTable = () => {
                   <div className="d-flex align-items-center">
                     <h6 className="mb-0 me-3">{route.rank}.</h6>
                     <div className="d-flex align-items-center gap-2">
-                      <img src={route.originFlag} alt={route.origin} width={20} />
+                      <img
+                        src={flagUrl(route.originFlag)}
+                        alt={route.origin}
+                        width={20}
+                        onError={(e) => {
+                          e.currentTarget.style.visibility = "hidden";
+                        }}
+                      />
                       <p className="mb-0 text-primary fw-bold fs-9">{route.origin}</p>
                       <span className="text-body-tertiary fs-10">→</span>
-                      <img src={route.destinationFlag} alt={route.destination} width={20} />
+                      <img
+                        src={flagUrl(route.destinationFlag)}
+                        alt={route.destination}
+                        width={20}
+                        onError={(e) => {
+                          e.currentTarget.style.visibility = "hidden";
+                        }}
+                      />
                       <p className="mb-0 text-body fw-semibold fs-9">{route.destination}</p>
                     </div>
                   </div>

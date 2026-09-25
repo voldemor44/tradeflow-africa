@@ -74,64 +74,54 @@ const NotificationItem = ({
   );
 };
 
-// Dropdown notifications
-const NotificationsDropdown = ({ alerts = {} }) => {
+// Dropdown notifications — alimenté par les données réelles de l'API
+// (GET /notifications/, chargé par DashboardLayout).
+const NotificationsDropdown = ({ alerts = {}, onRefresh }) => {
   const { t } = useTranslation();
   const unreadCount = alerts.notifications || 0;
 
-  // Données de notifications métier TradeFlow
-  const notifications = [
-    {
-      id: 1,
-      name: t("notifications.item1Name"),
-      message: t("notifications.item1Msg"),
-      emoji: "🚢",
-      time: "10m",
-      date: `${t("notifications.today")}, 10:41`,
-      isRead: false,
-      initials: "EX",
-    },
-    {
-      id: 2,
-      name: t("notifications.item2Name"),
-      message: t("notifications.item2Msg"),
-      emoji: "⚠️",
-      time: "1h",
-      date: `${t("notifications.today")}, 09:30`,
-      isRead: false,
-      initials: "DO",
-    },
-    {
-      id: 3,
-      name: t("notifications.item3Name"),
-      message: t("notifications.item3Msg"),
-      emoji: "🔴",
-      time: "2h",
-      date: `${t("notifications.today")}, 08:15`,
-      isRead: false,
-      initials: "EX",
-    },
-    {
-      id: 4,
-      name: t("notifications.item4Name"),
-      message: t("notifications.item4Msg"),
-      emoji: "💳",
-      time: t("notifications.yesterday"),
-      date: `${t("notifications.yesterday")}, 17:00`,
-      isRead: true,
-      initials: "FI",
-    },
-    {
-      id: 5,
-      name: t("notifications.item5Name"),
-      message: t("notifications.item5Msg"),
-      emoji: "📋",
-      time: t("notifications.yesterday"),
-      date: `${t("notifications.yesterday")}, 14:22`,
-      isRead: true,
-      initials: "EQ",
-    },
-  ];
+  // Emoji par type de notification (cf. Notification.NotificationType)
+  const NOTIF_EMOJI = {
+    status_change: "🚢",
+    document_expiry: "⚠️",
+    document_expired: "🔴",
+    vessel_arrived: "⚓",
+    payment_due: "💳",
+    payment_overdue: "🔴",
+    customs_alert: "📋",
+    system: "🔔",
+  };
+
+  // Ancienneté compacte : « à l'instant », « 10m », « 2h », « 3j »
+  const relTime = (iso) => {
+    if (!iso) return "";
+    const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (minutes < 1) return t("notifications.justNow");
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `${hours}h`;
+    return `${Math.round(hours / 24)}j`;
+  };
+
+  const notifications = (alerts.items ?? []).map((n) => ({
+    id: n.id,
+    name: n.title,
+    message: n.shipment_ref
+      ? `${n.type_display} · ${n.shipment_ref}`
+      : n.type_display,
+    emoji: NOTIF_EMOJI[n.type] ?? "🔔",
+    time: relTime(n.created_at),
+    date: n.created_at ? new Date(n.created_at).toLocaleString() : "",
+    isRead: n.is_read,
+    initials: "TF",
+  }));
+
+  const handleMarkAllRead = () => {
+    axiosClient
+      .post("/notifications/mark-all-read/", {})
+      .then(() => onRefresh?.())
+      .catch(() => {});
+  };
 
   return (
     <li className="nav-item dropdown">
@@ -196,6 +186,36 @@ const NotificationsDropdown = ({ alerts = {} }) => {
 };
 
 // Dropdown profil utilisateur
+// Entrée du menu utilisateur.
+// `soon` = route pas encore implémentée → rendue désactivée (pas de 404).
+const UserMenuItem = ({ icon, label, to, soon = false }) => {
+  const { t } = useTranslation();
+  if (soon) {
+    return (
+      <li className="nav-item">
+        <span
+          className="nav-link px-3 d-block"
+          style={{ opacity: 0.5, cursor: "not-allowed" }}
+        >
+          <span className="me-2 text-body align-bottom" data-feather={icon} />
+          {label}
+          <span className="badge ms-2 badge-phoenix badge-phoenix-info nav-link-badge">
+            {t("nav.soon")}
+          </span>
+        </span>
+      </li>
+    );
+  }
+  return (
+    <li className="nav-item">
+      <NavLink className="nav-link px-3 d-block" to={to}>
+        <span className="me-2 text-body align-bottom" data-feather={icon} />
+        {label}
+      </NavLink>
+    </li>
+  );
+};
+
 const UserDropdown = ({ user = {} }) => {
   const navigate = useNavigate();
   const { refreshToken } = useStateContext();
@@ -271,69 +291,41 @@ const UserDropdown = ({ user = {} }) => {
           </div>
           <div className="overflow-auto scrollbar" style={{ height: "10rem" }}>
             <ul className="nav d-flex flex-column mb-2 pb-1">
-              <li className="nav-item">
-                <NavLink
-                  className="nav-link px-3 d-block"
-                  to="/parametres/profil"
-                >
-                  <span
-                    className="me-2 text-body align-bottom"
-                    data-feather="user"
-                  />
-                  {t("userMenu.myProfile")}
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className="nav-link px-3 d-block" to="/dashboard">
-                  <span
-                    className="me-2 text-body align-bottom"
-                    data-feather="pie-chart"
-                  />
-                  {t("userMenu.dashboard")}
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink
-                  className="nav-link px-3 d-block"
-                  to="/parametres/organisation"
-                >
-                  <span
-                    className="me-2 text-body align-bottom"
-                    data-feather="briefcase"
-                  />
-                  {t("userMenu.myOrganisation")}
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className="nav-link px-3 d-block" to="/parametres">
-                  <span
-                    className="me-2 text-body align-bottom"
-                    data-feather="settings"
-                  />
-                  {t("userMenu.settings")}
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className="nav-link px-3 d-block" to="/aide">
-                  <span
-                    className="me-2 text-body align-bottom"
-                    data-feather="help-circle"
-                  />
-                  {t("userMenu.helpCenter")}
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink
-                  className="nav-link px-3 d-block"
-                  to="/parametres/abonnement"
-                >
-                  <span
-                    className="me-2 text-body align-bottom"
-                    data-feather="credit-card"
-                  />
-                  {t("userMenu.subscription")}
-                </NavLink>
-              </li>
+              <UserMenuItem
+                icon="user"
+                label={t("userMenu.myProfile")}
+                to="/parametres/profil"
+                soon
+              />
+              <UserMenuItem
+                icon="pie-chart"
+                label={t("userMenu.dashboard")}
+                to="/dashboard"
+              />
+              <UserMenuItem
+                icon="briefcase"
+                label={t("userMenu.myOrganisation")}
+                to="/parametres/organisation"
+                soon
+              />
+              <UserMenuItem
+                icon="settings"
+                label={t("userMenu.settings")}
+                to="/parametres"
+                soon
+              />
+              <UserMenuItem
+                icon="help-circle"
+                label={t("userMenu.helpCenter")}
+                to="/aide"
+                soon
+              />
+              <UserMenuItem
+                icon="credit-card"
+                label={t("userMenu.subscription")}
+                to="/parametres/abonnement"
+                soon
+              />
             </ul>
           </div>
           <div className="card-footer p-0 border-top border-translucent">

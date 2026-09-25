@@ -12,8 +12,43 @@ dist
 dist-ssr
 *.local
 
-/public/assets
-/public/vendors
+# ── Assets du template Phoenix non utilisés par TradeFlow ──────
+# L'application ne référence qu'une poignée de fichiers (voir
+# index.html + src/). Ces dossiers sont du contenu de template
+# (galeries, hôtels, vidéos…) qui pèserait >100 Mo dans le dépôt.
+/public/assets/video/
+/public/assets/data/
+/public/assets/img/gallery/
+/public/assets/img/hotels/
+/public/assets/img/trip/
+/public/assets/img/generic/
+/public/assets/img/chat/
+/public/assets/img/sections/
+/public/assets/img/e-commerce/
+/public/assets/img/stock/
+/public/assets/img/file-manager/
+/public/assets/img/kanban/
+/public/assets/img/blog/
+/public/assets/img/icons/
+/public/assets/img/nav-icons/
+/public/assets/img/landing/
+/public/assets/img/products/
+/public/assets/img/brand2/
+/public/assets/img/brand3/
+/public/assets/img/img1.png
+/public/assets/img/img2.png
+/public/assets/img/img3.png
+/public/assets/img/img4.png
+/public/assets/img/img6.png
+/public/assets/img/logo-2.png
+
+# On ignore le CONTENU des dossiers ci-dessous (et non le dossier
+# lui-même) afin de pouvoir ré-inclure les rares fichiers utilisés.
+/public/assets/img/bg/*
+!/public/assets/img/bg/37.png
+!/public/assets/img/bg/38.png
+/public/assets/img/spot-illustrations/*
+!/public/assets/img/spot-illustrations/auth-dark.png
 
 # Editor directories and files
 .vscode/*

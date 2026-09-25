@@ -229,12 +229,15 @@ const Login = () => {
                         </div>
                       </div>
                       <div className="col-auto">
-                        <Link
-                          className="fs-9 fw-semibold"
-                          to="/forgot-password"
+                        <span
+                          className="fs-9 fw-semibold text-body-tertiary"
+                          style={{ cursor: "not-allowed" }}
                         >
                           {t("login.forgotPassword")}
-                        </Link>
+                          <span className="badge ms-2 badge-phoenix badge-phoenix-info">
+                            {t("nav.soon")}
+                          </span>
+                        </span>
                       </div>
                     </div>
 

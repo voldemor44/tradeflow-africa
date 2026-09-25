@@ -72,8 +72,19 @@ const NavGroup = ({
   activePaths = [],
   textBadge,
   alertCount,
+  disabled = false,
 }) => {
   const isActive = useIsGroupActive(activePaths);
+
+  // Groupe non implémenté : on neutralise tous les sous-liens pour
+  // éviter des liens vers des routes inexistantes (404).
+  const renderedChildren = disabled
+    ? React.Children.map(children, (child) =>
+        React.isValidElement(child)
+          ? React.cloneElement(child, { disabled: true })
+          : child,
+      )
+    : children;
 
   return (
     <div className="nav-item-wrapper">
@@ -104,7 +115,7 @@ const NavGroup = ({
           id={`nv-${id}`}
         >
           <li className="collapsed-nav-item-title d-none">{label}</li>
-          {children}
+          {renderedChildren}
         </ul>
       </div>
     </div>
@@ -219,6 +230,8 @@ const Sidebar = ({ alerts = {} }) => {
                 icon="users"
                 label={t("nav.partners")}
                 activePaths={["/partenaires"]}
+                disabled
+                textBadge={t("nav.soon")}
               >
                 <NavSubItem to="/partenaires" label={t("nav.allPartners")} />
                 <NavSubItem
@@ -250,6 +263,8 @@ const Sidebar = ({ alerts = {} }) => {
                 icon="bar-chart-2"
                 label={t("nav.analytics")}
                 activePaths={["/analytics"]}
+                disabled
+                textBadge={t("nav.soon")}
               >
                 <NavSubItem to="/analytics" label={t("nav.analyticsOverview")} />
                 <NavSubItem
@@ -276,6 +291,8 @@ const Sidebar = ({ alerts = {} }) => {
                 icon="settings"
                 label={t("nav.settingsTitle")}
                 activePaths={["/parametres"]}
+                disabled
+                textBadge={t("nav.soon")}
               >
                 <NavSubItem to="/parametres/profil" label={t("nav.myProfile")} />
                 <NavSubItem

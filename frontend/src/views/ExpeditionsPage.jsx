@@ -2,7 +2,7 @@ import { useReducer, useMemo, useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import NewShipmentModal from "../components/Newshipmentmodal";
 import EditShipmentModal from "../components/Editshipmentmodal";
-import { NavLink } from "react-router-dom";
+import { NavLink, useSearchParams } from "react-router-dom";
 import axiosClient from "../axios-client";
 import { useTranslation } from "react-i18next";
 
@@ -42,7 +42,9 @@ const getStatusPills = (t) => [
   { key: "draft", label: t("expeditions.statusDraft") },
 ];
 
-const PAGE_SIZE = 10;
+// Nombre de dossiers par page côté SERVEUR.
+// Doit correspondre à PAGE_SIZE de DRF (backend/src/tradeflow/settings.py).
+const PAGE_SIZE = 20;
 
 // ─── HELPERS ───────────────────────────────────────────────
 
@@ -421,10 +423,18 @@ const PrintTemplate = ({
 
 export default function ExpeditionsPage() {
   const { t, i18n } = useTranslation();
+  const [searchParams] = useSearchParams();
   const STATUS_CONFIG = getStatusConfig(t);
   const MODE_CONFIG = getModeConfig(t);
   const STATUS_PILLS = getStatusPills(t);
-  const [state, dispatch] = useReducer(reducer, init);
+  // Filtres initiaux repris de l'URL — ex. /expeditions?status=on_hold
+  // depuis les alertes du tableau de bord.
+  const [state, dispatch] = useReducer(reducer, init, (base) => ({
+    ...base,
+    status: searchParams.get("status") ?? "",
+    mode: searchParams.get("mode") ?? "",
+    search: searchParams.get("search") ?? "",
+  }));
   const {
     search,
     status,
@@ -450,7 +460,7 @@ export default function ExpeditionsPage() {
   const [exporting, setExporting] = useState(false);
   const printTriggered = useRef(false);
 
-  // ── Fetch déclenché par TOUS les paramètres ─────────────
+  // ── Fetch déclenché par TOUS les paramètres (filtres + page) ──
   useEffect(() => {
     let cancelled = false;
 
@@ -458,11 +468,13 @@ export default function ExpeditionsPage() {
       setLoading(true);
       setError(null);
 
-      const params = { ordering };
+      const params = { ordering, page };
       if (search) params.search = search;
       if (status) params.status = status;
       if (mode) params.transport_mode = mode;
-      if (is_archived) params.is_archived = true;
+      // Toujours explicite : sans ce filtre, les dossiers archivés
+      // remonteraient dans la vue « actifs ».
+      params.is_archived = Boolean(is_archived);
       if (dateFrom) params.estimated_arrival_after = dateFrom;
       if (dateTo) params.estimated_arrival_before = dateTo;
 
@@ -497,13 +509,12 @@ export default function ExpeditionsPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, status, mode, is_archived, dateFrom, dateTo, ordering, t]);
+  }, [search, status, mode, is_archived, dateFrom, dateTo, ordering, page, t]);
 
-  const totalPages = Math.max(1, Math.ceil(shipments.length / PAGE_SIZE));
-  const pagedShipments = shipments.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
-  );
+  // Le backend pagine déjà (DRF, PAGE_SIZE=20) : la réponse contient
+  // donc uniquement les dossiers de la page courante.
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pagedShipments = shipments;
 
   // ── Compteurs pills (sur la page courante) ───────────────
   const counts = useMemo(() => {

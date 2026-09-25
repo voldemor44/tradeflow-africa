@@ -30,7 +30,7 @@ const TradeFlowDashboard = () => {
             <div className="row align-items-center g-4">
               <div className="col-12 col-md-auto">
                 <NavLink
-                  to="/expeditions?status=blocked"
+                  to="/expeditions?status=on_hold"
                   className="d-flex align-items-center text-decoration-none"
                 >
                   <span
@@ -294,12 +294,16 @@ const TradeFlowDashboard = () => {
                         <h5 className="mb-2">{t("dashboard.payments")}</h5>
                         <h6 className="text-body-tertiary">{t("dashboard.financialTracking")}</h6>
                       </div>
-                      <NavLink
-                        to="/finances/paiements"
-                        className="btn btn-sm btn-phoenix-primary"
+                      <span
+                        className="btn btn-sm btn-phoenix-secondary disabled"
+                        aria-disabled="true"
+                        style={{ pointerEvents: "none", opacity: 0.5 }}
                       >
                         {t("common.viewAll")}
-                      </NavLink>
+                        <span className="badge ms-2 badge-phoenix badge-phoenix-info">
+                          {t("nav.soon")}
+                        </span>
+                      </span>
                     </div>
                     <div className="mt-3 flex-1">
                       {[

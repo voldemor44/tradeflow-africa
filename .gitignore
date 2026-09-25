@@ -1,0 +1,45 @@
+# ============================================================
+# TradeFlow Africa — .gitignore racine
+# ============================================================
+
+# ── Secrets & environnements ────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Python / Django ─────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.sqlite3
+media/
+staticfiles/
+
+# ── Node / Vite ─────────────────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# ── Logs ────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# ── Éditeurs / OS ───────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.sw?
+
+# ── Divers ──────────────────────────────────────────────────
+*.bak
+*.tmp

@@ -53,6 +53,7 @@ class DocumentListCreateView(generics.ListCreateAPIView):
       ?document_type={id}
       ?validation_status=pending
       ?file_format=pdf
+      ?expiry_date__lte=2025-06-30&expiry_date__gte=2025-01-01
       ?search=facture
     """
 
@@ -63,7 +64,16 @@ class DocumentListCreateView(generics.ListCreateAPIView):
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    filterset_fields = ["shipment", "document_type", "validation_status", "file_format"]
+    # Forme dict : conserve les filtres exacts existants et ajoute une
+    # plage sur la date d'expiration — utilisée par le filtre
+    # « expirant bientôt » de l'UI (?filter=expiring).
+    filterset_fields = {
+        "shipment": ["exact"],
+        "document_type": ["exact"],
+        "validation_status": ["exact"],
+        "file_format": ["exact"],
+        "expiry_date": ["exact", "lte", "gte"],
+    }
     search_fields = [
         "title",
         "reference_number",

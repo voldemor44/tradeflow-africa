@@ -660,6 +660,7 @@
     "kpiApprovedSub": "Validés",
     "kpiExpiring": "Expirés / soon",
     "kpiExpiringSub": "Action requise",
+    "expiringFilterActive": "Filtre actif : documents expirant sous 7 jours (ou déjà expirés)",
     "alertDocs": "document",
     "alertDocsPlural": "documents",
     "alertRequire": "nécessite",

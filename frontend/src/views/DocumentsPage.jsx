@@ -21,7 +21,11 @@ const FORMAT_CONFIG = {
   other: { icon: "fa-file", color: "#6c757d" },
 };
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20; // doit correspondre à PAGE_SIZE de DRF (backend/src/tradeflow/settings.py)
+
+// Date ISO (YYYY-MM-DD) à J+n — utilisée pour le filtre « expirant bientôt ».
+const inDays = (n) =>
+  new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 // ─── HELPERS ───────────────────────────────────────────────
 
@@ -66,6 +70,7 @@ const init = {
   status: "",
   doc_type: "",
   shipment: "",
+  expiring: false,
   page: 1,
   showFilters: false,
 };
@@ -718,13 +723,21 @@ export default function DocumentsPage() {
   const { t } = useTranslation();
   const VALIDATION_CONFIG = useMemo(() => getValidationConfig(t), [t]);
   const [searchParams] = useSearchParams();
-  const [state, dispatch] = useReducer(reducer, {
-    ...init,
+  // Filtres repris de l'URL :
+  //   /documents?shipment=<uuid>                     (depuis une expédition)
+  //   /documents?shipment=<uuid>&status=pending      (documents à valider)
+  //   /documents?filter=expiring                     (depuis le tableau de bord)
+  const [state, dispatch] = useReducer(reducer, init, (base) => ({
+    ...base,
     shipment: searchParams.get("shipment") ?? "",
-  });
-  const { search, status, doc_type, shipment, page, showFilters } = state;
+    status: searchParams.get("status") ?? "",
+    expiring: searchParams.get("filter") === "expiring",
+  }));
+  const { search, status, doc_type, shipment, expiring, page, showFilters } =
+    state;
 
   const [documents, setDocuments] = useState([]);
+  const [total, setTotal] = useState(0);
   const [docTypes, setDocTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -743,11 +756,14 @@ export default function DocumentsPage() {
     let cancelled = false;
     setError(null);
 
-    const params = {};
+    const params = { page };
     if (search) params.search = search;
     if (status) params.validation_status = status;
     if (doc_type) params.document_type = doc_type;
     if (shipment) params.shipment = shipment;
+    // « expirant bientôt » = déjà expiré OU expirant sous 7 jours.
+    // Filtre côté serveur (cf. filterset de documents/views.py).
+    if (expiring) params.expiry_date__lte = inDays(7);
 
     const run = () => {
       if (cancelled) return;
@@ -755,7 +771,10 @@ export default function DocumentsPage() {
       axiosClient
         .get("/documents/", { params })
         .then(({ data }) => {
-          if (!cancelled) setDocuments(data.results ?? data);
+          if (cancelled) return;
+          const results = data.results ?? data;
+          setDocuments(results);
+          setTotal(data.count ?? results.length);
         })
         .catch((err) => {
           if (!cancelled)
@@ -771,12 +790,12 @@ export default function DocumentsPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [search, status, doc_type, shipment, t]);
+  }, [search, status, doc_type, shipment, expiring, page, t]);
 
   // ── KPIs ────────────────────────────────────────────────
   const kpis = useMemo(
     () => ({
-      total: documents.length,
+      total,
       pending: documents.filter((d) => d.validation_status === "pending")
         .length,
       approved: documents.filter((d) => d.validation_status === "approved")
@@ -789,7 +808,7 @@ export default function DocumentsPage() {
             d.days_until_expiry <= 7,
         ).length + documents.filter((d) => d.is_expired).length,
     }),
-    [documents],
+    [documents, total],
   );
 
   // ── Alertes expiration ──────────────────────────────────
@@ -805,10 +824,10 @@ export default function DocumentsPage() {
     [documents],
   );
 
-  // ── Pagination locale ───────────────────────────────────
-  const totalPages = Math.max(1, Math.ceil(documents.length / PAGE_SIZE));
-  const pagedDocs = documents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = search || status || doc_type || shipment;
+  // ── Pagination (côté serveur : DRF renvoie 20 éléments/page) ──
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pagedDocs = documents;
+  const hasFilters = search || status || doc_type || shipment || expiring;
 
   // Garde-fou : ramener la page courante si elle dépasse le nombre de pages
   useEffect(() => {
@@ -851,7 +870,7 @@ export default function DocumentsPage() {
                 </>
               ) : (
                 <>
-                  {documents.length} document{documents.length !== 1 ? "s" : ""}
+                  {total} document{total !== 1 ? "s" : ""}
                 </>
               )}
               {hasFilters && (
@@ -873,6 +892,22 @@ export default function DocumentsPage() {
             {t("documents.upload")}
           </button>
         </div>
+
+        {/* Filtre actif : documents expirant bientôt (via ?filter=expiring) */}
+        {expiring && (
+          <div className="alert alert-warning d-flex align-items-center justify-content-between gap-2 py-2 mb-3 fs-9">
+            <span className="d-flex align-items-center gap-2">
+              <span className="fas fa-calendar-xmark flex-shrink-0" />
+              {t("documents.expiringFilterActive")}
+            </span>
+            <button
+              className="btn btn-link p-0 fs-9 text-danger fw-semibold"
+              onClick={() => f("expiring", false)}
+            >
+              {t("documents.reset")}
+            </button>
+          </div>
+        )}
 
         {/* KPIs */}
         <div className="row g-3 mb-4">

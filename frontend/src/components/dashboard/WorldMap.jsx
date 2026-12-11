@@ -8,7 +8,8 @@ const DEFAULT_CONFIG = {
   center: [8.0, 10.0],
   zoom: 2,
   minZoom: 1.4,
-  tileUrl: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+  // tileUrl: "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5bey_1_9cb0f5bbe3875a52fca4f203",
+  tileUrl: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_5bey_1_9cb0f5bbe3875a52fca4f203",
   clusterRadius: 80,
   popupMinWidth: 200,
 };
